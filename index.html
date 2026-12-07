@@ -25,10 +25,10 @@ main{max-width:1180px;margin:auto;padding:20px 18px 38px}.hero{display:flex;just
 <section class="card"><div class="cardhead"><h2>MARKET CONFIGURATION</h2><span class="tag">CUSTOM SETUP</span></div>
 <div class="controls">
 <div class="field"><label>Market type</label><select id="marketType"><option value="Normal Market">Normal Market</option><option value="OTC">OTC Market</option></select></div>
-<div class="field"><label>Currency pair</label><select id="pair"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/USD</option><option>USD/CAD</option><option>EUR/GBP</option><option>EUR/JPY</option><option>GBP/JPY</option><option>NZD/USD</option><option>USD/CHF</option></select></div>
+<div class="field"><label>Currency pair</label><select id="pair"><option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/USD</option><option>USD/CAD</option><option>NZD/USD</option><option>USD/CHF</option></select></div>
 <div class="field"><label>Expiry / time</label><select id="expiry"><option value="30 seconds">30 Seconds</option><option value="1 minute" selected>1 Minute</option><option value="2 minutes">2 Minutes</option><option value="3 minutes">3 Minutes</option><option value="5 minutes">5 Minutes</option><option value="10 minutes">10 Minutes</option><option value="15 minutes">15 Minutes</option></select></div>
 <div class="field"><label>Signal direction</label><select id="direction"><option value="Both">Both directions</option><option value="CALL">UP / CALL only</option><option value="PUT">DOWN / PUT only</option></select></div>
-<div class="field full"><label>Analysis data</label><div class="actions" style="margin:0"><label class="btn" for="csv">＋ Upload candle CSV</label><input class="file" id="csv" type="file" accept=".csv,text/csv"><button class="btn" id="sample">Load demo preview</button></div><div class="helper" id="dataStatus">No verified candle data loaded. Demo preview never emits trade signals.</div></div>
+<div class="field full"><label>Analysis data</label><div class="actions" style="margin:0"><label class="btn" for="csv">＋ Upload candle CSV</label><input class="file" id="csv" type="file" accept=".csv,text/csv"><button class="btn" id="sample">Load demo preview</button></div><div class="helper" id="dataStatus">Live Normal Market feed needs the secure Cloudflare key setup. OTC feed is not available from this free source.</div></div>
 </div>
 <div class="actions"><button class="btn primary" id="analyze">✦ ANALYZE MARKET</button><button class="btn" id="loading" disabled hidden>ANALYZING…</button><button class="btn" id="reset">RESET</button></div>
 <div class="helper">CSV format: open, high, low, close · at least 30 candles · oldest first.</div></section>
@@ -38,7 +38,7 @@ main{max-width:1180px;margin:auto;padding:20px 18px 38px}.hero{display:flex;just
 <div class="stack">
 <section class="card"><div class="cardhead"><h2>LIVE SIGNAL PANEL</h2><span class="tag" id="signalTime">AWAITING ANALYSIS</span></div><div class="signalbox"><div><div class="helper">CURRENT RECOMMENDATION</div><div id="signal" class="signalstate wait">WAIT</div></div><div class="score"><strong id="score">—</strong><small>SETUP AGREEMENT</small></div></div><div class="meter"><span id="bar"></span></div><div class="directions"><div id="up" class="dir up"><b>↑ CALL</b><small>UP · GREEN</small></div><div id="down" class="dir down"><b>↓ PUT</b><small>DOWN · RED</small></div></div><p class="explain" id="reason">Select your market and expiry, then upload verified candle data and press Analyze Market.</p><div class="caution">A 3-of-4 indicator agreement is only a technical setup score, not a win probability. No system can guarantee 100% accuracy. Never trade from demo/random data.</div></section>
 <section class="card"><div class="cardhead"><h2>TRADE PARAMETERS</h2><span class="tag">YOUR SELECTION</span></div><div class="metrics"><div class="metric"><small>ASSET</small><strong id="assetView">EUR/USD</strong></div><div class="metric"><small>MARKET</small><strong id="marketView">NORMAL</strong></div><div class="metric"><small>EXPIRY</small><strong id="expiryView">1 MIN</strong></div></div><p class="explain" id="parameterNote">Both signal directions enabled. One-minute expiry selected.</p></section>
-<section class="card"><div class="cardhead"><h2>PLATFORM STATUS</h2><span class="tag">CONNECTION</span></div><div class="metric"><small>PRICE FEED</small><strong style="color:var(--gold)">Not connected</strong><small style="margin-top:6px">This page analyzes user-uploaded OHLC candles only. It is not connected to Pocket Option and does not place trades.</small></div></section>
+<section class="card"><div class="cardhead"><h2>PLATFORM STATUS</h2><span class="tag">CONNECTION</span></div><div class="metric"><small>PRICE FEED</small><strong id="feedStatus" style="color:var(--gold)">Setup required</strong><small style="margin-top:6px">Normal Market uses an external Forex reference feed, not Pocket Option broker prices. OTC is not connected. No trades are placed.</small></div></section>
 </div></div>
 <div class="footer">APEX TERMINAL · EDUCATIONAL ANALYSIS TOOL · NO GUARANTEED RETURNS</div>
 </main>
@@ -62,7 +62,33 @@ $("signal").textContent=side;$("signal").className="signalstate "+(side==="CALL"
 $("reason").textContent=(side==="WAIT"?"No signal: fewer than 3 checks agree, direction is mixed, or selected direction filter does not match. ":side+" candidate: at least 3 of 4 checks agree. ")+notes.join(" · ")+" · Setup score is not a win probability.";
 $("signalTime").textContent=new Date().toLocaleTimeString();$("ema").textContent=e9[i].toFixed(5)+" / "+e21[i].toFixed(5);$("rsi").textContent=rv.toFixed(1);$("macd").textContent=h[i].toFixed(6);$("trend").textContent=e9[i]>e21[i]?"UP":e9[i]<e21[i]?"DOWN":"FLAT";$("source").textContent=source;
 $("rows").innerHTML=candles.slice(-7).reverse().map((x,j)=>'<tr><td>'+(candles.length-j)+'</td><td>'+x.open.toFixed(5)+'</td><td>'+x.high.toFixed(5)+'</td><td>'+x.low.toFixed(5)+'</td><td>'+x.close.toFixed(5)+'</td><td style="color:'+(x.close>=x.open?'#24dfa0':'#ff6177')+'">'+(x.close>=x.open?"BULL":"BEAR")+'</td></tr>').join("");}
-$("analyze").onclick=()=>{let b=$("analyze"),l=$("loading");b.hidden=true;l.hidden=false;setTimeout(()=>{try{analyze()}finally{b.hidden=false;l.hidden=true}},250)};
+const FEED_URL = "https://apex-otcharts-proxy.pakistannows24.workers.dev";
+async function loadLiveCandles(){
+  if ($("marketType").value === "OTC") throw new Error("OTC ka asli Pocket Option feed is free source par available nahi. Fake OTC signal nahi dikhaya jayega.");
+  const symbol = $("pair").value.replace("/", "");
+  const res = await fetch(FEED_URL + "/candles?symbol=" + encodeURIComponent(symbol) + "&interval=1m", { cache: "no-store" });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || data.error || "Live feed connection failed.");
+  if (!Array.isArray(data.candles) || data.candles.length < 30) throw new Error("Feed se 30 se kam candles aayi hain. Is waqt signal calculate nahi ho sakta.");
+  candles = data.candles;
+  demo = false;
+  source = "SIFTINGIO FX · " + symbol;
+  $("dataStatus").textContent = source + " · " + candles.length + " real FX candles received (not Pocket Option broker candles).";
+  $("source").textContent = source;
+  $("feedStatus").textContent = "FX DATA RECEIVED";
+  $("feedStatus").style.color = "var(--green)";
+}
+$("analyze").onclick = async () => {
+  const b = $("analyze"), l = $("loading");
+  b.hidden = true; l.hidden = false;
+  try { await loadLiveCandles(); analyze(); }
+  catch (e) {
+    clearSignal(e.message);
+    $("feedStatus").textContent = "NOT CONNECTED";
+    $("feedStatus").style.color = "var(--gold)";
+    $("dataStatus").textContent = e.message;
+  } finally { b.hidden = false; l.hidden = true; }
+};
 $("sample").onclick=()=>{candles=[];let p=1.08;for(let i=0;i<90;i++){let o=p,c=o+(Math.random()-.5)*.001,h=Math.max(o,c)+Math.random()*.0003,l=Math.min(o,c)-Math.random()*.0003;candles.push({open:o,high:h,low:l,close:c});p=c}demo=true;source="SIMULATED PREVIEW";$("dataStatus").textContent="Demo candles loaded. Simulated data will always show WAIT."; $("source").textContent=source;$("rows").innerHTML='<tr><td colspan="6">Simulated preview only — no trade signal.</td></tr>';clearSignal("Demo preview data is simulated. Upload verified OHLC CSV for technical analysis.");};
 $("csv").onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let lines=(await f.text()).trim().split(/\r?\n/).map(x=>x.split(",").map(y=>y.trim())),head=lines.shift().map(x=>x.toLowerCase()),ix=["open","high","low","close"].map(k=>head.indexOf(k));if(ix.some(x=>x<0))throw Error("CSV headers must include open, high, low, close.");let parsed=lines.map(r=>({open:+r[ix[0]],high:+r[ix[1]],low:+r[ix[2]],close:+r[ix[3]]})).filter(x=>Object.values(x).every(Number.isFinite)&&x.open>0&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close));if(parsed.length<30)throw Error("At least 30 valid candles required.");candles=parsed;demo=false;source=f.name;$("dataStatus").textContent=f.name+" · "+parsed.length+" valid candles loaded.";$("source").textContent=source;clearSignal("Verified candle file loaded. Press Analyze Market to calculate a candidate setup.");$("rows").innerHTML=parsed.slice(-7).reverse().map((x,j)=>'<tr><td>'+(parsed.length-j)+'</td><td>'+x.open+'</td><td>'+x.high+'</td><td>'+x.low+'</td><td>'+x.close+'</td><td>'+(x.close>=x.open?"BULL":"BEAR")+'</td></tr>').join("");}catch(e){alert(e.message)}};
 $("reset").onclick=()=>{candles=[];demo=false;source="NO DATA";$("csv").value="";$("dataStatus").textContent="No verified candle data loaded.";["ema","rsi","macd","trend"].forEach(id=>$(id).textContent="—");$("source").textContent=source;$("rows").innerHTML='<tr><td colspan="6">Upload verified candles to view analysis data.</td></tr>';clearSignal("Settings reset. Select a market and upload verified candle data.");};
