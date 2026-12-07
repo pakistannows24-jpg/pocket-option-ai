@@ -14,7 +14,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
 @media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:12px}.row{align-items:flex-start}.actions>*{flex-basis:45%}}
 @media(max-width:360px){.grid{grid-template-columns:1fr}.dir{font-size:16px}}
 </style></head><body>
-<header><h1>PO AI Signal Lab</h1><p>1-minute expiry · strict four-check filter · responsive mobile + desktop</p></header>
+<header><h1>PO AI Signal Lab</h1><p>1-minute expiry · 3-of-4 candidate filter · responsive mobile + desktop</p></header>
 <main>
 <div class="notice"><b>Demo / educational prototype:</b> Not connected to Pocket Option or live prices and cannot place trades. Sample data is random. No indicator guarantees a winning trade. Use verified data and demo testing only.</div>
 <section class="grid">
@@ -25,16 +25,16 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;p
 </section>
 <section class="panel"><div class="row"><h2>Latest analysis</h2><span class="small" id="updated">Waiting</span></div>
 <div class="row"><div><div class="small">Signal</div><div id="signal" class="signal wait">WAIT</div></div><div style="flex:1;min-width:160px"><b id="agreement">Setup agreement: —</b><div class="progress"><span id="bar"></span></div><p id="reason" class="small">Load sample data or upload OHLC CSV to analyze.</p></div></div>
-<div class="direction"><div id="up" class="dir up"><span>↑</span>UP / CALL<small>GREEN</small></div><div id="down" class="dir down"><span>↓</span>DOWN / PUT<small>RED</small></div></div><p id="hint" class="small">Direction lights up only when all four checks agree.</p></section>
+<div class="direction"><div id="up" class="dir up"><span>↑</span>UP / CALL<small>GREEN</small></div><div id="down" class="dir down"><span>↓</span>DOWN / PUT<small>RED</small></div></div><p id="hint" class="small">Candidate signal requires at least 3 of 4 checks to agree on uploaded candles.</p></section>
 <section class="panel"><h2>Data & controls</h2><div class="actions"><button id="sample">Load sample data</button><label class="filelabel" for="csv">Upload CSV</label><input id="csv" type="file" accept=".csv,text/csv"><button id="analyze">Analyze Market</button><button id="loading" disabled hidden>Analyzing…</button></div>
 <p class="small">CSV headers required: open, high, low, close. At least 30 one-minute candles, oldest first.</p>
-<div class="row"><label class="small">Market<br><select id="marketType"><option>Normal Market</option><option>OTC</option></select></label><label class="small">Pair<br><input id="pair" value="EUR/USD" maxlength="20" size="10"></label><label class="small">Signal filter<br><select disabled><option>All 4 checks agree</option></select></label></div></section>
+<div class="row"><label class="small">Market<br><select id="marketType"><option>Normal Market</option><option>OTC</option></select></label><label class="small">Pair<br><input id="pair" value="EUR/USD" maxlength="20" size="10"></label><label class="small">Signal filter<br><select disabled><option>At least 3 of 4 checks</option></select></label></div></section>
 <section class="panel"><h2>Indicator snapshot</h2><div class="grid"><div class="metric"><small>EMA 9 / 21</small><strong id="ema">—</strong></div><div class="metric"><small>RSI 14</small><strong id="rsi">—</strong></div><div class="metric"><small>MACD histogram</small><strong id="macd">—</strong></div><div class="metric"><small>Trend</small><strong id="trend">—</strong></div></div></section>
 <section class="panel"><div class="row"><h2>Recent candles</h2><span id="source" class="small">No data</span></div><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Direction</th></tr></thead><tbody id="rows"><tr><td colspan="6">No data loaded.</td></tr></tbody></table></div></section>
-<p class="small">“100% setup agreement” means all four technical rules agree; it does not mean 100% predictive accuracy or a guaranteed win. Conflicting or incomplete checks produce WAIT. No auto-trading or Martingale.</p>
+<p class="small">Three of four technical checks agreeing creates a candidate signal, not a guaranteed win or calibrated probability. Simulated sample data never generates a directional signal. This prototype is not connected to live Pocket Option prices and cannot place trades. No auto-trading or Martingale.</p>
 </main>
 <script>
-let data=[],source="No data";const el=id=>document.getElementById(id);
+let data=[],source="No data",isSample=false;const el=id=>document.getElementById(id);
 function ema(a,n){let k=2/(n+1),o=[];a.forEach((v,i)=>o.push(i?v*k+o[i-1]*(1-k):v));return o}
 function rsi(a,n=14){if(a.length<=n)return null;let g=0,l=0;for(let i=1;i<=n;i++){let d=a[i]-a[i-1];g+=Math.max(d,0);l+=Math.max(-d,0)}g/=n;l/=n;for(let i=n+1;i<a.length;i++){let d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
 function analyze(){if(data.length<30){alert("At least 30 valid candles are required.");return}
@@ -43,14 +43,16 @@ if(trend==="UP"){bull++;notes.push("EMA up")}else if(trend==="DOWN"){bear++;note
 if(rv>=50&&rv<=68){bull++;notes.push("RSI bullish")}else if(rv<50&&rv>=32){bear++;notes.push("RSI bearish")}else notes.push("RSI neutral/stretched");
 if(h[i]>0&&h[i]>h[i-1]){bull++;notes.push("MACD rising")}else if(h[i]<0&&h[i]<h[i-1]){bear++;notes.push("MACD falling")}
 let z=data[i],p=data[i-1];if(z.close>z.open&&z.close>p.close){bull++;notes.push("Candle bullish")}else if(z.close<z.open&&z.close<p.close){bear++;notes.push("Candle bearish")}
-let side=bull===4?"CALL":bear===4?"PUT":"WAIT",score=side==="WAIT"?Math.max(bull,bear)*25:100;
+let side=(bull>=3&&bull>bear)?"CALL":(bear>=3&&bear>bull)?"PUT":"WAIT";
+if(isSample) side="WAIT";
+let score=isSample?0:Math.max(bull,bear)*25;
 el("signal").textContent=side;el("signal").className="signal "+(side==="CALL"?"call":side==="PUT"?"put":"wait");el("up").classList.toggle("active",side==="CALL");el("down").classList.toggle("active",side==="PUT");
-el("agreement").textContent="Setup agreement: "+score+"%";el("bar").style.width=score+"%";el("reason").textContent=notes.join(" · ")+(side==="WAIT"?" · Checks disagree: no signal.":" · Agreement only, not win probability.");
+el("agreement").textContent="Setup agreement: "+score+"%";el("bar").style.width=score+"%";el("reason").textContent=isSample?"Sample candles are simulated, not live. Upload verified market OHLC CSV for candidate signals.":notes.join(" · ")+(side==="WAIT"?" · Fewer than 3 checks agree or direction is mixed: no signal.":" · 3 of 4 checks agree. Setup score is not a win probability.");
 el("hint").textContent=side==="CALL"?"UP / CALL highlighted green. Signal only.":side==="PUT"?"DOWN / PUT highlighted red. Signal only.":"No direction selected; wait for agreement.";
 el("market").textContent=el("pair").value+" · "+el("marketType").value;el("price").textContent=z.close.toFixed(5);el("count").textContent=data.length;el("ema").textContent=e9[i].toFixed(5)+" / "+e21[i].toFixed(5);el("rsi").textContent=rv.toFixed(1);el("macd").textContent=h[i].toFixed(6);el("trend").textContent=trend;el("updated").textContent="Analyzed "+new Date().toLocaleTimeString();el("source").textContent=source;
 el("rows").innerHTML=data.slice(-8).reverse().map((x,j)=>'<tr><td>'+ (data.length-j)+'</td><td>'+x.open.toFixed(5)+'</td><td>'+x.high.toFixed(5)+'</td><td>'+x.low.toFixed(5)+'</td><td>'+x.close.toFixed(5)+'</td><td style="color:'+(x.close>=x.open?'#35d39a':'#ff6b78')+'">'+(x.close>=x.open?'Bullish':'Bearish')+'</td></tr>').join("")}
-function sample(){data=[];let p=1.08;for(let i=0;i<90;i++){let o=p,c=o+(Math.random()-.48)*.0012,h=Math.max(o,c)+Math.random()*.0005,l=Math.min(o,c)-Math.random()*.0005;data.push({open:o,high:h,low:l,close:c});p=c}source="Random sample (not live)";analyze()}
+function sample(){isSample=true;data=[];let p=1.08;for(let i=0;i<90;i++){let o=p,c=o+(Math.random()-.48)*.0012,h=Math.max(o,c)+Math.random()*.0005,l=Math.min(o,c)-Math.random()*.0005;data.push({open:o,high:h,low:l,close:c});p=c}source="Random sample (not live)";analyze()}
 el("sample").onclick=sample;el("analyze").onclick=()=>{el("analyze").hidden=true;el("loading").hidden=false;setTimeout(()=>{try{analyze()}finally{el("loading").hidden=true;el("analyze").hidden=false}},180)};
-el("csv").onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let lines=(await f.text()).trim().split(/\r?\n/).map(x=>x.split(",").map(y=>y.trim())),head=lines.shift().map(x=>x.toLowerCase()),ix=["open","high","low","close"].map(k=>head.indexOf(k));if(ix.some(x=>x<0))throw Error("CSV must include open, high, low, close headers.");let parsed=lines.map(r=>({open:+r[ix[0]],high:+r[ix[1]],low:+r[ix[2]],close:+r[ix[3]]})).filter(x=>Object.values(x).every(Number.isFinite)&&x.open>0&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close));if(parsed.length<30)throw Error("At least 30 valid candles required.");data=parsed;source=f.name;analyze()}catch(e){alert(e.message)}};
+el("csv").onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let lines=(await f.text()).trim().split(/\r?\n/).map(x=>x.split(",").map(y=>y.trim())),head=lines.shift().map(x=>x.toLowerCase()),ix=["open","high","low","close"].map(k=>head.indexOf(k));if(ix.some(x=>x<0))throw Error("CSV must include open, high, low, close headers.");let parsed=lines.map(r=>({open:+r[ix[0]],high:+r[ix[1]],low:+r[ix[2]],close:+r[ix[3]]})).filter(x=>Object.values(x).every(Number.isFinite)&&x.open>0&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close));if(parsed.length<30)throw Error("At least 30 valid candles required.");data=parsed;isSample=false;source=f.name;analyze()}catch(e){alert(e.message)}};
 sample();
 </script></body></html>
