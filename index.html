@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1220"><title>PO AI Signal Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#263650;--muted:#9aabc2;--text:#eef4ff;--green:#35d39a;--red:#ff6b78;--amber:#ffc66d}
+*{box-sizing:border-box}html,body{margin:0;width:100%;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Arial,sans-serif}
+header{padding:18px max(14px,calc((100vw - 1050px)/2));background:#0e192a;border-bottom:1px solid var(--line)}h1{font-size:22px;margin:0}header p,.small{color:var(--muted);font-size:12px;margin:3px 0}
+main{max-width:1050px;margin:auto;padding:14px;display:grid;gap:13px}.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}.notice{background:#2b2113;border:1px solid #72552b;color:#ffe0a6;border-radius:11px;padding:12px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.metric{min-width:0}.metric strong{display:block;font-size:19px;overflow-wrap:anywhere}.muted,.metric small{color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}h2{font-size:16px;margin:0 0 10px}.signal{font-size:30px;font-weight:850}.call{color:var(--green)}.put{color:var(--red)}.wait{color:var(--amber)}
+button,.filelabel,select,input{font:inherit;border:1px solid #3a5275;border-radius:9px;padding:10px;background:#203553;color:var(--text)}button,.filelabel{cursor:pointer;font-weight:650}button:disabled{opacity:.65;cursor:wait}input[type=file]{display:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions>*{flex:1 1 auto;text-align:center}.direction{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}.dir{min-height:105px;border:2px solid var(--line);border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;font-weight:850;opacity:.4}.dir span:first-child{font-size:34px}.up{background:#103b30;border-color:#238d6a;color:#55e2ad}.down{background:#421d27;border-color:#a83b4b;color:#ff7886}.active{opacity:1;box-shadow:0 0 0 3px #ffffff18}
+.progress{height:8px;background:#263650;border-radius:20px;overflow:hidden;margin:9px 0}.progress span{display:block;height:100%;width:0;background:#78aaff}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:12px}.row{align-items:flex-start}.actions>*{flex-basis:45%}}
+@media(max-width:360px){.grid{grid-template-columns:1fr}.dir{font-size:16px}}
+</style></head><body>
+<header><h1>PO AI Signal Lab</h1><p>1-minute expiry · strict four-check filter · responsive mobile + desktop</p></header>
+<main>
+<div class="notice"><b>Demo / educational prototype:</b> Not connected to Pocket Option or live prices and cannot place trades. Sample data is random. No indicator guarantees a winning trade. Use verified data and demo testing only.</div>
+<section class="grid">
+<div class="panel metric"><small>Market</small><strong id="market">EUR/USD · Normal Market</strong></div>
+<div class="panel metric"><small>Expiry</small><strong>1 minute</strong></div>
+<div class="panel metric"><small>Last close</small><strong id="price">—</strong></div>
+<div class="panel metric"><small>Candles</small><strong id="count">0</strong></div>
+</section>
+<section class="panel"><div class="row"><h2>Latest analysis</h2><span class="small" id="updated">Waiting</span></div>
+<div class="row"><div><div class="small">Signal</div><div id="signal" class="signal wait">WAIT</div></div><div style="flex:1;min-width:160px"><b id="agreement">Setup agreement: —</b><div class="progress"><span id="bar"></span></div><p id="reason" class="small">Load sample data or upload OHLC CSV to analyze.</p></div></div>
+<div class="direction"><div id="up" class="dir up"><span>↑</span>UP / CALL<small>GREEN</small></div><div id="down" class="dir down"><span>↓</span>DOWN / PUT<small>RED</small></div></div><p id="hint" class="small">Direction lights up only when all four checks agree.</p></section>
+<section class="panel"><h2>Data & controls</h2><div class="actions"><button id="sample">Load sample data</button><label class="filelabel" for="csv">Upload CSV</label><input id="csv" type="file" accept=".csv,text/csv"><button id="analyze">Analyze Market</button><button id="loading" disabled hidden>Analyzing…</button></div>
+<p class="small">CSV headers required: open, high, low, close. At least 30 one-minute candles, oldest first.</p>
+<div class="row"><label class="small">Market<br><select id="marketType"><option>Normal Market</option><option>OTC</option></select></label><label class="small">Pair<br><input id="pair" value="EUR/USD" maxlength="20" size="10"></label><label class="small">Signal filter<br><select disabled><option>All 4 checks agree</option></select></label></div></section>
+<section class="panel"><h2>Indicator snapshot</h2><div class="grid"><div class="metric"><small>EMA 9 / 21</small><strong id="ema">—</strong></div><div class="metric"><small>RSI 14</small><strong id="rsi">—</strong></div><div class="metric"><small>MACD histogram</small><strong id="macd">—</strong></div><div class="metric"><small>Trend</small><strong id="trend">—</strong></div></div></section>
+<section class="panel"><div class="row"><h2>Recent candles</h2><span id="source" class="small">No data</span></div><div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Direction</th></tr></thead><tbody id="rows"><tr><td colspan="6">No data loaded.</td></tr></tbody></table></div></section>
+<p class="small">“100% setup agreement” means all four technical rules agree; it does not mean 100% predictive accuracy or a guaranteed win. Conflicting or incomplete checks produce WAIT. No auto-trading or Martingale.</p>
+</main>
+<script>
+let data=[],source="No data";const el=id=>document.getElementById(id);
+function ema(a,n){let k=2/(n+1),o=[];a.forEach((v,i)=>o.push(i?v*k+o[i-1]*(1-k):v));return o}
+function rsi(a,n=14){if(a.length<=n)return null;let g=0,l=0;for(let i=1;i<=n;i++){let d=a[i]-a[i-1];g+=Math.max(d,0);l+=Math.max(-d,0)}g/=n;l/=n;for(let i=n+1;i<a.length;i++){let d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n}return l===0?100:100-100/(1+g/l)}
+function analyze(){if(data.length<30){alert("At least 30 valid candles are required.");return}
+let c=data.map(x=>x.close),e9=ema(c,9),e21=ema(c,21),m12=ema(c,12),m26=ema(c,26),ml=m12.map((v,i)=>v-m26[i]),ms=ema(ml,9),h=ml.map((v,i)=>v-ms[i]),rv=rsi(c),i=c.length-1,trend=e9[i]>e21[i]?"UP":e9[i]<e21[i]?"DOWN":"FLAT",bull=0,bear=0,notes=[];
+if(trend==="UP"){bull++;notes.push("EMA up")}else if(trend==="DOWN"){bear++;notes.push("EMA down")}
+if(rv>=50&&rv<=68){bull++;notes.push("RSI bullish")}else if(rv<50&&rv>=32){bear++;notes.push("RSI bearish")}else notes.push("RSI neutral/stretched");
+if(h[i]>0&&h[i]>h[i-1]){bull++;notes.push("MACD rising")}else if(h[i]<0&&h[i]<h[i-1]){bear++;notes.push("MACD falling")}
+let z=data[i],p=data[i-1];if(z.close>z.open&&z.close>p.close){bull++;notes.push("Candle bullish")}else if(z.close<z.open&&z.close<p.close){bear++;notes.push("Candle bearish")}
+let side=bull===4?"CALL":bear===4?"PUT":"WAIT",score=side==="WAIT"?Math.max(bull,bear)*25:100;
+el("signal").textContent=side;el("signal").className="signal "+(side==="CALL"?"call":side==="PUT"?"put":"wait");el("up").classList.toggle("active",side==="CALL");el("down").classList.toggle("active",side==="PUT");
+el("agreement").textContent="Setup agreement: "+score+"%";el("bar").style.width=score+"%";el("reason").textContent=notes.join(" · ")+(side==="WAIT"?" · Checks disagree: no signal.":" · Agreement only, not win probability.");
+el("hint").textContent=side==="CALL"?"UP / CALL highlighted green. Signal only.":side==="PUT"?"DOWN / PUT highlighted red. Signal only.":"No direction selected; wait for agreement.";
+el("market").textContent=el("pair").value+" · "+el("marketType").value;el("price").textContent=z.close.toFixed(5);el("count").textContent=data.length;el("ema").textContent=e9[i].toFixed(5)+" / "+e21[i].toFixed(5);el("rsi").textContent=rv.toFixed(1);el("macd").textContent=h[i].toFixed(6);el("trend").textContent=trend;el("updated").textContent="Analyzed "+new Date().toLocaleTimeString();el("source").textContent=source;
+el("rows").innerHTML=data.slice(-8).reverse().map((x,j)=>'<tr><td>'+ (data.length-j)+'</td><td>'+x.open.toFixed(5)+'</td><td>'+x.high.toFixed(5)+'</td><td>'+x.low.toFixed(5)+'</td><td>'+x.close.toFixed(5)+'</td><td style="color:'+(x.close>=x.open?'#35d39a':'#ff6b78')+'">'+(x.close>=x.open?'Bullish':'Bearish')+'</td></tr>').join("")}
+function sample(){data=[];let p=1.08;for(let i=0;i<90;i++){let o=p,c=o+(Math.random()-.48)*.0012,h=Math.max(o,c)+Math.random()*.0005,l=Math.min(o,c)-Math.random()*.0005;data.push({open:o,high:h,low:l,close:c});p=c}source="Random sample (not live)";analyze()}
+el("sample").onclick=sample;el("analyze").onclick=()=>{el("analyze").hidden=true;el("loading").hidden=false;setTimeout(()=>{try{analyze()}finally{el("loading").hidden=true;el("analyze").hidden=false}},180)};
+el("csv").onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let lines=(await f.text()).trim().split(/\r?\n/).map(x=>x.split(",").map(y=>y.trim())),head=lines.shift().map(x=>x.toLowerCase()),ix=["open","high","low","close"].map(k=>head.indexOf(k));if(ix.some(x=>x<0))throw Error("CSV must include open, high, low, close headers.");let parsed=lines.map(r=>({open:+r[ix[0]],high:+r[ix[1]],low:+r[ix[2]],close:+r[ix[3]]})).filter(x=>Object.values(x).every(Number.isFinite)&&x.open>0&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close));if(parsed.length<30)throw Error("At least 30 valid candles required.");data=parsed;source=f.name;analyze()}catch(e){alert(e.message)}};
+sample();
+</script></body></html>
